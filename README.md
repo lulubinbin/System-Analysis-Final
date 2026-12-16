@@ -62,6 +62,8 @@ Open `http://localhost:8080` in your browser.
 * **Locations Directory:**
   * Create, edit, and delete location cards.
   * Manage location **Name**, **Setting Type** (`Exterior`, `Interior`, `Transition`, `Other`), **Atmosphere**, and **Sensory Details**.
+* **Blank Topic Cards:**
+  * Create, manage, and delete custom blank topic cards for flexible worldbuilding notes, lore, factions, items, or miscellaneous story concepts.
 
 ### AI Writing Assistant
 * **Contextual AI Drawer:** Integrated side drawer synchronized with the active story, characters, and locations to assist during writing.
