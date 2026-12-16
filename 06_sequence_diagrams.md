@@ -40,7 +40,7 @@ sequenceDiagram
     UI->>Repo: save_manifest(story)
     Repo-->>UI: manifest persisted
     UI-->>User: success
-    end
+
 ```
 
 
