@@ -259,11 +259,15 @@ def create_app(data_dir: str | Path = "./story_data") -> None:
         return story_holder["current"]
 
     state: dict[str, object] = {
-        "chapter_idx": len(current_story().chapters) - 1 if current_story().chapters else -1,
+        "chapter_idx": (len((current_story().chapters if current_story() is not None else [])) - 1 if (current_story().chapters if current_story() is not None else []) else -1) if current_story() is not None else -1,
         "selected_scene_id": (
-            current_story().chapters[-1].scene_ids[1]
-            if current_story().chapters and len(current_story().chapters[-1].scene_ids) > 1
-            else next(iter(current_story().scenes.keys()), None)
+            (
+                (current_story().chapters if current_story() is not None else [])[-1].scene_ids[0]
+                if (current_story().chapters if current_story() is not None else []) and (current_story().chapters if current_story() is not None else [])[-1].scene_ids
+                else next(iter((current_story().scenes if current_story() is not None else {}).keys()), None)
+            )
+            if current_story() is not None
+            else None
         ),
         "active_tab": "scene",
         "strategy": "Mock",
