@@ -579,49 +579,48 @@ def create_app(data_dir: str | Path = "./story_data") -> None:
                         else -1
                     )
 
-                    with ui.matplotlib(figsize=(3.4, 1.95)).classes("w-full"):
-                        fig, ax = plt.subplots(figsize=(3.4, 1.95))
-                        fig.patch.set_facecolor("#FFFFFF")
-                        ax.set_facecolor("#FFFFFF")
-                        if vals:
-                            xs = list(range(1, len(vals) + 1))
-                            ax.fill_between(xs, vals, -1.0, color="#6E52B5", alpha=0.10)
-                            ax.plot(
-                                xs,
-                                vals,
-                                color="#523B8C",
-                                linewidth=2.0,
-                                marker="o",
-                                markersize=5.5,
-                                markerfacecolor="#FFFFFF",
-                                markeredgecolor="#523B8C",
-                                markeredgewidth=1.8,
-                            )
-                            if 0 <= active_pos < len(vals):
-                                ax.plot(
-                                    [active_pos + 1],
-                                    [vals[active_pos]],
-                                    marker="o",
-                                    markersize=7.5,
-                                    markerfacecolor="#523B8C",
-                                    markeredgecolor="#523B8C",
-                                )
-                            ax.axhline(0.0, color="#DCD7E2", linestyle="--", linewidth=0.9)
-                            ax.set_ylim(-1.05, 1.05)
-                            ax.set_yticks([-1.0, 0.0, 1.0])
-                            ax.set_yticklabels(["-1.0", "0.0", "+1.0"], fontsize=7, color="#8A8494")
-                            ax.set_xticks(xs)
-                            ax.set_xticklabels([f"{x:02d}" for x in xs], fontsize=7.5, color="#5C5866")
-                        else:
-                            ax.text(0.5, 0.5, "No scenes yet", ha="center", va="center", fontsize=8, color="#8A8494")
-                            ax.set_ylim(-1.05, 1.05)
-                            ax.set_yticks([-1.0, 0.0, 1.0])
-                            ax.set_xticks([])
-
-                        for spine in ("top", "right", "left", "bottom"):
-                            ax.spines[spine].set_visible(False)
-                        ax.tick_params(length=0)
-                        fig.tight_layout(pad=0.4)
+                    x_labels = [f"{i + 1:02d}" for i in range(len(vals))]
+                    series_data = [
+                        {
+                            "value": v,
+                            "symbolSize": 9 if i == active_pos else 6,
+                            "itemStyle": {
+                                "color": "#523B8C" if i == active_pos else "#FFFFFF",
+                                "borderColor": "#523B8C",
+                                "borderWidth": 2,
+                            },
+                        }
+                        for i, v in enumerate(vals)
+                    ]
+                    ui.echart(
+                        {
+                            "animation": False,
+                            "grid": {"left": 32, "right": 12, "top": 12, "bottom": 22},
+                            "xAxis": {
+                                "type": "category",
+                                "data": x_labels,
+                                "axisLine": {"show": False},
+                                "axisTick": {"show": False},
+                                "axisLabel": {"color": "#5C5866", "fontSize": 11},
+                            },
+                            "yAxis": {
+                                "type": "value",
+                                "min": -1.0,
+                                "max": 1.0,
+                                "interval": 1.0,
+                                "splitLine": {"lineStyle": {"color": "#ECE8E2", "type": "dashed"}},
+                                "axisLabel": {"color": "#8A8494", "fontSize": 10},
+                            },
+                            "series": [
+                                {
+                                    "type": "line",
+                                    "data": series_data,
+                                    "lineStyle": {"color": "#523B8C", "width": 2},
+                                    "areaStyle": {"color": "rgba(110, 82, 181, 0.12)"},
+                                }
+                            ],
+                        }
+                    ).style("height: 155px; width: 100%;")
 
                     if sc and active_pos >= 0:
                         ui.html(
@@ -1086,6 +1085,9 @@ def create_app(data_dir: str | Path = "./story_data") -> None:
             service.delete_card_safely(story, card_id, force_unlink=False)
             if state["selected_scene_id"] == card_id:
                 state["selected_scene_id"] = next(iter(story.scenes.keys()), None)
+            c_locs.options = {lid: l.name for lid, l in story.locations.items()}
+            c_locs.value = [lid for lid in (c_locs.value or []) if lid in story.locations]
+            c_locs.update()
             notify_ok("Card removed.")
             render_all.refresh()
             render_ai_drawer_body.refresh()
@@ -1166,6 +1168,8 @@ def create_app(data_dir: str | Path = "./story_data") -> None:
                 l_name.value = ""
                 l_atm.value = ""
                 l_sens.value = ""
+                c_locs.options = {lid: l.name for lid, l in story.locations.items()}
+                c_locs.update()
                 add_loc_dialog.close()
                 notify_ok("Location added.")
                 render_all.refresh()
