@@ -271,6 +271,18 @@ def create_app(data_dir: str | Path = "./story_data") -> None:
             return None
         return story.chapters[idx]
 
+    def scene_origin(sc: SceneCard | None) -> tuple[int, int]:
+        if sc is None:
+            return (0, 0)
+        ch = active_chapter()
+        if ch and sc.id in ch.scene_ids:
+            return (int(state["chapter_idx"]) + 1, ch.scene_ids.index(sc.id) + 1)
+        for c_idx, chapter in enumerate(story.chapters):
+            if sc.id in chapter.scene_ids:
+                return (c_idx + 1, chapter.scene_ids.index(sc.id) + 1)
+        all_ids = list(story.scenes.keys())
+        return (0, all_ids.index(sc.id) + 1 if sc.id in all_ids else 1)
+
     def active_scene() -> SceneCard | None:
         sid = state["selected_scene_id"]
         if isinstance(sid, str) and sid in story.scenes:
@@ -351,10 +363,9 @@ def create_app(data_dir: str | Path = "./story_data") -> None:
             ):
                 ui.label("DRAFT CONTEXT").classes("section-kicker")
                 if sc:
-                    idx_label = "01"
-                    if ch and sc.id in ch.scene_ids:
-                        idx_label = f"{ch.scene_ids.index(sc.id) + 1:02d}"
-                    ui.label(f"{idx_label} · {sc.title or 'Untitled Scene'}").style(
+                    ch_num, sc_num = scene_origin(sc)
+                    prefix = f"Ch {ch_num:02d} · {sc_num:02d}" if ch_num > 0 else f"{sc_num:02d}"
+                    ui.label(f"{prefix} · {sc.title or 'Untitled Scene'}").style(
                         "font-size: 13px; font-weight: 600; color: #1F1D24;"
                     )
                     linked_names = [
@@ -622,11 +633,13 @@ def create_app(data_dir: str | Path = "./story_data") -> None:
                         }
                     ).style("height: 155px; width: 100%;")
 
-                    if sc and active_pos >= 0:
+                    if sc:
+                        ch_num, sc_num = scene_origin(sc)
+                        ch_txt = f"Ch {ch_num:02d} / " if ch_num > 0 else ""
                         ui.html(
                             f'<span style="font-size:11.5px; color:#523B8C; font-weight:600;">● Active scene</span> '
-                            f'<span style="font-size:11.5px; color:#7D7887;">· Scene {active_pos + 1:02d} / '
-                            f'{sc.emotional_valence:+.2f}</span>'
+                            f'<span style="font-size:11.5px; color:#7D7887;">· {ch_txt}Scene {sc_num:02d} '
+                            f'({sc.emotional_valence:+.2f})</span>'
                         )
 
             # RIGHT WORKSPACE PANEL
@@ -681,14 +694,13 @@ def create_app(data_dir: str | Path = "./story_data") -> None:
                 ).props("unelevated no-caps").style("background-color: #523B8C; color: #FFFFFF; border-radius: 9px;")
             return
 
-        idx_str = "01"
-        if ch and sc.id in ch.scene_ids:
-            idx_str = f"{ch.scene_ids.index(sc.id) + 1:02d}"
+        ch_num, sc_num = scene_origin(sc)
+        origin_str = f"CH {ch_num:02d}  /  SCENE {sc_num:02d}" if ch_num > 0 else f"SCENE {sc_num:02d}"
 
         # Scene Header
         with ui.row().classes("w-full items-start justify-between q-mb-md"):
             with ui.column().style("gap: 2px;"):
-                ui.label(f"ACTIVE SCENE  /  {idx_str}").classes("section-kicker")
+                ui.label(f"ACTIVE SCENE  ·  {origin_str}").classes("section-kicker")
                 ui.label(sc.title or "Untitled Scene").classes("font-serif-editorial").style(
                     "font-size: 30px; font-weight: 500; color: #1F1D24; line-height: 1.15;"
                 )
