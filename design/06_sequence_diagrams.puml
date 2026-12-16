@@ -1,0 +1,50 @@
+---
+
+### 2. Version `.puml` (`06_sequence_diagrams.puml`)
+
+```plantuml
+@startuml
+actor User
+participant "StoryService" as Service
+participant "Story / SceneCard" as Domain
+participant "PassageGenerator" as Gen
+participant "StoryRepository" as Repo
+
+== Flow 1: Draft Scene Prose via LLM (with LOCKED Guard) ==
+User -> Service : draft_scene_prose(story, scene_id)
+Service -> Domain : get_scene(scene_id)
+Domain --> Service : scene
+
+alt scene.status == LOCKED
+  Service --> User : raise SceneLockedError (prose untouched)
+else scene.status != LOCKED
+  Service -> Domain : get_linked_cards(scene)
+  Domain --> Service : characters, locations, topics
+  Service -> Gen : generate_passage(scene, characters, locations, topics)
+  Gen --> Service : drafted_prose
+  Service -> Domain : scene.mark_drafted(drafted_prose)
+  Service -> Repo : save_story(story)
+  Repo --> Service : ok
+  Service --> User : drafted_prose
+end
+
+== Flow 2: Reorder Scenes & Persist Manifest ==
+User -> Service : reorder_chapter_scenes(story, chapter_id, new_order)
+Service -> Domain : reorder_scenes(new_order)
+Domain --> Service : updated order
+Service -> Repo : save_manifest(story)
+Repo --> Service : manifest persisted
+Service --> User : success
+
+== Flow 3: Delete or Unlink Card Safely ==
+User -> Service : delete_card_safely(story, card_id, force_unlink)
+Service -> Domain : delete_card(card_id, force_unlink)
+
+alt referenced by LOCKED scene and not allowed
+  Service --> User : raise DomainError
+else allowed or unlinked
+  Service -> Repo : save_story(story)
+  Repo --> Service : ok
+  Service --> User : success
+end
+@enduml
