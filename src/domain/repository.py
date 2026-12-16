@@ -1,4 +1,5 @@
 from __future__ import annotations
+import shutil
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -172,3 +173,8 @@ class StoryRepository:
             story.chapters.append(chapter)
 
         return story
+
+    def delete_story(self, story_id: str) -> None:
+        target = Path(self.root_dir) / story_id
+        if target.exists() and target.is_dir():
+            shutil.rmtree(target)

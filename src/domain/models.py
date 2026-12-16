@@ -118,8 +118,31 @@ class SceneCard(StoryCard):
             )
 
     def set_valence(self, value: float) -> None:
+        if self.status == SceneStatus.LOCKED:
+            raise SceneLockedError(f"Scene '{self.id}' is LOCKED and cannot be modified.")
         self._validate_valence(value)
         self.emotional_valence = float(value)
+
+    def update_details(
+        self,
+        title: str,
+        mood: str,
+        valence: float,
+        character_ids: list[str],
+        location_id: str | None,
+        summary: str,
+        prose: str | None = None,
+    ) -> None:
+        if self.status == SceneStatus.LOCKED:
+            raise SceneLockedError(f"Scene '{self.id}' is LOCKED and cannot be modified.")
+        self.set_valence(valence)
+        self.title = title
+        self.mood = mood
+        self.character_ids = list(character_ids)
+        self.location_id = location_id
+        self.summary = summary
+        if prose is not None and prose != self.prose_text:
+            self.mark_drafted(prose)
 
     def mark_drafted(self, prose: str, allow_llm_on_locked: bool = False) -> None:
         if self.status == SceneStatus.LOCKED and not allow_llm_on_locked:
@@ -252,6 +275,20 @@ class Story:
             )
         by_id = {ch.id: ch for ch in self.chapters}
         self.chapters = [by_id[cid] for cid in new_order]
+
+    def delete_chapter(self, chapter_id: str) -> None:
+        chapter = next((c for c in self.chapters if c.id == chapter_id), None)
+        if chapter is None:
+            raise DomainError(f"Chapter '{chapter_id}' not found.")
+        for sid in chapter.scene_ids:
+            sc = self.scenes.get(sid)
+            if sc is not None and sc.status == SceneStatus.LOCKED:
+                raise SceneLockedError(
+                    f"Cannot delete chapter '{chapter.title}': scene '{sc.title or sid}' is LOCKED."
+                )
+        for sid in list(chapter.scene_ids):
+            self.scenes.pop(sid, None)
+        self.chapters = [c for c in self.chapters if c.id != chapter_id]
 
     def delete_card(self, card_id: str, force_unlink: bool = False) -> None:
         if card_id in self.characters:
