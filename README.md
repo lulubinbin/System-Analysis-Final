@@ -1,5 +1,7 @@
 # System-Analysis-Final
 
+Abel Ledrappier, Pauline Bereau, Lubin Ouisse
+
 ## Installation & Setup
 
 ### 1. Clone the repository
