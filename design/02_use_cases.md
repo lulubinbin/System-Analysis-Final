@@ -1,21 +1,23 @@
 # 02 — Use Cases: Non-Linear Story & Scene Graph Editor
 
 ## Overview
-This document defines six core use cases for the **Non-Linear Story & Scene Graph Editor** (`Option A`), covering blank/renamable topic and background cards, character-location classification, protagonist-centered scenes with emotional valence, non-linear scene reordering, LLM prose generation with state guards, and card deletion/unlinking rules.
+This document defines seven core use cases for the **Non-Linear Story & Scene Graph Editor** (`Option A`), covering story/card CRUD (including blank/renamable topic cards, character-location linking, and full editing), protagonist-centered scenes with emotional valence, LLM prose generation with state guards, non-linear scene reordering, scene lifecycle transitions, safe card deletion/unlinking, and chapter management with confirmation and lock guards.
 
 ---
 
-## UC-01: Create and Rename Story, Character, Location, and Blank Topic Cards
+## UC-01: Create, Edit, and Rename Story, Character, Location, and Blank Topic Cards
 * **Primary Actor:** Writer / Narrative Designer
-* **Preconditions:** A `Story` project is open; `StoryRepository` is initialized.
+* **Preconditions:** `StoryRepository` is initialized. A `Story` project is open (if no story exists yet, the application starts safely in an empty state and allows creating a first `Story`).
 * **Main Flow:**
-  1. The user selects a card type (`CharacterCard`, `LocationCard`, `SceneCard`, or a blank/custom topic card).
-  2. For a blank topic card, the user starts from an empty/minimal card and renames it (e.g., *History*, *Language*, *Geography*, or story/character background).
-  3. The user fills in card attributes (such as character background, personality, goals, and associated location(s); location atmosphere and sensory details; or topic notes).
-  4. The domain assigns a unique ID and registers the card in the `Story`.
-  5. `StoryRepository` persists the card as a Markdown file with YAML frontmatter.
+  1. The user selects a card type (`CharacterCard`, `LocationCard`, `SceneCard`, or a blank/custom topic card) to create or clicks the edit action on an existing card.
+  2. When creating a new card, form fields start empty so no previous input persists.
+  3. For a `CharacterCard`, the user sets or updates `Name`, `Role` (`Protagonist`, `Antagonist`, `Supporting`, `Minor`), `Background`, `Personality`, and `Linked Locations`.
+  4. For a `LocationCard`, the user sets or updates `Name`, `Setting Type` (`Exterior`, `Interior`, `Transition`, `Other`), `Atmosphere`, and `Sensory Details`.
+  5. For a blank topic card, the user starts from an empty/minimal card and renames it (e.g., *History*, *Language*, *Geography*, or story/character background) and edits its notes.
+  6. For new cards, the domain assigns a unique ID and registers the card in the `Story`; for existing cards, the domain updates the card in place.
+  7. `StoryRepository` persists the card as a Markdown file with YAML frontmatter.
 * **Exception / Alternative Flows:**
-  * **E1 — Blank or Duplicate Name on Required Cards:** If a required name (such as a character or location name) is missing or invalid, the domain rejects creation with a validation error and does not write a partial file.
+  * **E1 — Blank or Duplicate Name on Required Cards:** If a required name (such as a character or location name) is missing or invalid, the domain rejects creation or update with a validation error and does not write a partial file.
   * **E2 — Disk Write Failure:** If `StoryRepository` encounters an I/O error while saving the `.md` file, it raises a persistence error without corrupting existing in-memory state.
 
 ---
@@ -76,13 +78,29 @@ This document defines six core use cases for the **Non-Linear Story & Scene Grap
 
 ---
 
-## UC-06: Delete or Unlink a Character or Location Card Safely
+## UC-06: Delete or Unlink a Character, Location, or Blank Topic Card Safely
 * **Primary Actor:** Writer / Narrative Designer
-* **Preconditions:** A `CharacterCard` or `LocationCard` exists in the `Story` and may be referenced by one or more `SceneCard`s.
+* **Preconditions:** A `CharacterCard`, `LocationCard`, or blank topic card exists in the `Story` and may be referenced by one or more `SceneCard`s (or, for locations, linked to one or more `CharacterCard`s).
 * **Main Flow:**
-  1. The user requests deletion of a `CharacterCard` or `LocationCard`.
+  1. The user requests deletion of a `CharacterCard`, `LocationCard`, or blank topic card.
   2. The domain checks all scenes referencing that card and verifies whether any referencing scene is in the `LOCKED` state.
-  3. If no `LOCKED` scene blocks deletion (or under the unlink policy for unlocked scenes), the domain removes the card from the story registry and cleanly unlinks references across affected scenes.
-  4. `StoryRepository` persists the removal and updated scene references on disk.
+  3. If no `LOCKED` scene blocks deletion (or under the unlink policy for unlocked scenes), the domain removes the card from the story registry and cleanly unlinks references across affected scenes (and updates character linked locations if applicable).
+  4. `StoryRepository` persists the removal and updated references on disk.
 * **Exception / Alternative Flows:**
   * **E1 — Referenced by a `LOCKED` Scene (Blocked Deletion Policy):** If a `LOCKED` scene references the target card and the story invariant blocks deletion in that case, the domain rejects deletion with a domain exception and keeps the card and scene links intact.
+
+---
+
+## UC-07: Manage Chapters (Create, Rename, and Delete with Confirmation)
+* **Primary Actor:** Writer / Narrative Designer
+* **Preconditions:** A `Story` project is open; `StoryRepository` is initialized.
+* **Main Flow:**
+  1. **Create:** The user creates a new `Chapter` with a title; the domain appends it to `Story.chapters`.
+  2. **Rename:** The user opens the rename dialog on the active `Chapter`, updates its title, and saves the change.
+  3. **Delete:** The user requests deletion of the active `Chapter`; the UI displays a confirmation dialog showing the chapter title and its scene count.
+  4. Upon confirmation, the domain verifies that no scene inside the chapter is in the `LOCKED` state, removes the chapter and its scenes from the `Story`, and updates the active chapter/scene selection safely (including transitioning to an empty state if no chapters remain).
+  5. `StoryRepository` persists the updated story structure on disk.
+* **Exception / Alternative Flows:**
+  * **E1 — Empty Chapter Title:** If the user submits an empty or whitespace-only title during creation or renaming, the domain rejects the operation with a validation error.
+  * **E2 — Chapter Contains a `LOCKED` Scene:** If any scene in the target chapter is `LOCKED`, `delete_chapter()` raises `SceneLockedError`, blocks deletion, and preserves the chapter and all its scenes.
+  * **E3 — User Cancels Deletion:** If the user dismisses or cancels the confirmation dialog, no changes are made to the `Story` or disk state.
