@@ -20,15 +20,16 @@ classDiagram
 
     class CharacterCard {
         +str name
+        +str role
         +str background
         +str personality
-        +list~str~ goals
         +list~str~ location_ids
         +validate() void
     }
 
     class LocationCard {
         +str name
+        +str setting_type
         +str atmosphere
         +str sensory_details
         +validate() void
@@ -59,6 +60,7 @@ classDiagram
         +str id
         +str title
         +list~str~ scene_ids
+        +rename(str new_title) void
         +reorder_scenes(list~str~ new_order) void
         +swap_scenes(int index_a, int index_b) void
         +emotional_arc(dict scenes_by_id) list~float~
@@ -74,7 +76,10 @@ classDiagram
         +dict~str, SceneCard~ scenes
         +dict~str, TopicCard~ topics
         +add_card(StoryCard card) void
+        +add_chapter(Chapter chapter) void
+        +rename_chapter(str chapter_id, str new_title) void
         +reorder_chapters(list~str~ new_order) void
+        +delete_chapter(str chapter_id) void
         +delete_card(str card_id, bool force_unlink) void
     }
 
@@ -113,6 +118,7 @@ classDiagram
         +PassageGenerator generator
         +draft_scene_prose(Story story, str scene_id) str
         +reorder_chapter_scenes(Story story, str chapter_id, list~str~ new_order) void
+        +delete_chapter_safely(Story story, str chapter_id) void
         +delete_card_safely(Story story, str card_id, bool force_unlink) void
     }
 
@@ -140,3 +146,4 @@ classDiagram
     StoryService --> StoryRepository
     StoryService --> PassageGenerator
     StoryService --> Story
+```
