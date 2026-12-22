@@ -17,15 +17,16 @@ abstract class StoryCard {
 
 class CharacterCard extends StoryCard {
   +name: str
+  +role: str
   +background: str
   +personality: str
-  +goals: list[str]
   +location_ids: list[str]
   +validate(): void
 }
 
 class LocationCard extends StoryCard {
   +name: str
+  +setting_type: str
   +atmosphere: str
   +sensory_details: str
   +validate(): void
@@ -56,6 +57,7 @@ class Chapter {
   +id: str
   +title: str
   +scene_ids: list[str]
+  +rename(new_title: str): void
   +reorder_scenes(new_order: list[str]): void
   +swap_scenes(index_a: int, index_b: int): void
   +emotional_arc(scenes_by_id: dict): list[float]
@@ -71,7 +73,10 @@ class Story {
   +scenes: dict[str, SceneCard]
   +topics: dict[str, TopicCard]
   +add_card(card: StoryCard): void
+  +add_chapter(chapter: Chapter): void
+  +rename_chapter(chapter_id: str, new_title: str): void
   +reorder_chapters(new_order: list[str]): void
+  +delete_chapter(chapter_id: str): void
   +delete_card(card_id: str, force_unlink: bool): void
 }
 
@@ -109,6 +114,7 @@ class StoryService {
   +generator: PassageGenerator
   +draft_scene_prose(story: Story, scene_id: str): str
   +reorder_chapter_scenes(story: Story, chapter_id: str, new_order: list[str]): void
+  +delete_chapter_safely(story: Story, chapter_id: str): void
   +delete_card_safely(story: Story, card_id: str, force_unlink: bool): void
 }
 
