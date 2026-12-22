@@ -10,13 +10,15 @@ This document defines the Class-Responsibility-Collaborator (CRC) cards for **Op
 ### 1. `Story` (Composite Root)
 * **Responsibilities:**
   * Act as the root aggregate for a non-linear story project.
-  * Hold the ordered list of `Chapter` instances and global registries of `CharacterCard`, `LocationCard`, `SceneCard`, and custom topic/background cards.
-  * Support reordering/swapping chapters and scenes while preserving card content.
-  * Coordinate safe card deletion or reference unlinking across scenes (respecting `LOCKED` scene guards).
+  * Hold the ordered list of `Chapter` instances and global registries of `CharacterCard`, `LocationCard`, `SceneCard`, and custom topic/background cards (`TopicCard`).
+  * Support creating, renaming, reordering/swapping, and deleting `Chapter` instances (`delete_chapter()`, blocking deletion if any scene inside the chapter is `LOCKED`).
+  * Support creating, updating/editing, and reordering cards while preserving content.
+  * Coordinate safe deletion or reference unlinking of `CharacterCard`, `LocationCard`, and `TopicCard` across scenes (respecting `LOCKED` scene guards) and updating `linked_locations` on affected characters when a location is deleted.
 * **Collaborators:** `Chapter`, `CharacterCard`, `LocationCard`, `SceneCard`, `TopicCard`
 
 ### 2. `Chapter`
 * **Responsibilities:**
+  * Maintain a validated, non-empty `title` (supporting creation and renaming).
   * Maintain an ordered sequence of `SceneCard` references (supporting non-linear drafting and reordering/swapping).
   * Compute the chapter-level emotional arc/sequence across its scenes (`emotional_valence` from `-1.0` to `+1.0`).
 * **Collaborators:** `SceneCard`
@@ -28,13 +30,13 @@ This document defines the Class-Responsibility-Collaborator (CRC) cards for **Op
 
 ### 4. `CharacterCard` (extends `StoryCard`)
 * **Responsibilities:**
-  * Store character attributes: `name`, `background`, `personality`, `goals`, and associated location reference(s) (`location_ids` / primary location).
+  * Store character attributes: `name`, `role` (`Protagonist`, `Antagonist`, `Supporting`, `Minor`), `background`, `personality`, and associated location reference(s) (`linked_locations` / `location_ids`).
   * Validate required fields (such as non-empty name).
 * **Collaborators:** `StoryCard`, `LocationCard`, `SceneCard`
 
 ### 5. `LocationCard` (extends `StoryCard`)
 * **Responsibilities:**
-  * Store location attributes: `name`, `atmosphere`, `sensory_details`, and story/world context notes.
+  * Store location attributes: `name`, `setting_type` (`Exterior`, `Interior`, `Transition`, `Other`), `atmosphere`, `sensory_details`, and story/world context notes.
   * Validate required fields (such as non-empty name).
 * **Collaborators:** `StoryCard`, `CharacterCard`, `SceneCard`
 
@@ -56,7 +58,7 @@ This document defines the Class-Responsibility-Collaborator (CRC) cards for **Op
 ### 8. `StoryRepository`
 * **Responsibilities:**
   * Serialize and deserialize `Story`, `Chapter` ordering/manifest, and all cards (`CharacterCard`, `LocationCard`, `SceneCard`, `TopicCard`) into human-readable Markdown (`.md`) files with YAML frontmatter via `PyYAML`.
-  * Immediately persist chapter/scene reordering without losing card content or prose.
+  * Immediately persist card edits, deletions, and chapter/scene reordering without losing card content or prose.
 * **Collaborators:** `Story`, `Chapter`, `StoryCard`, `CharacterCard`, `LocationCard`, `SceneCard`, `TopicCard`
 
 ### 9. `PassageGenerator` (Strategy Interface)
@@ -71,8 +73,8 @@ This document defines the Class-Responsibility-Collaborator (CRC) cards for **Op
   * `MockPassageGenerator`: provide deterministic offline prose generation for unit tests (`pytest`) without external API keys or a live server.
 * **Collaborators:** `PassageGenerator`, `SceneCard`, `CharacterCard`, `LocationCard`
 
-### 11. `StoryService` (Application / Orchestration Facade for UI)
+### 11. `StoryService` (Application / Orchestration Facade)
 * **Responsibilities:**
-  * Coordinate use-case workflows between domain entities, `StoryRepository`, and `PassageGenerator` so the NiceGUI interface (`src/ui/app.py`) contains zero business logic.
+  * Coordinate use-case workflows between domain entities, `StoryRepository`, and `PassageGenerator` (working alongside the NiceGUI UI in `src/ui/app.py`, which handles dialog orchestration, empty-story startup state, and persistence triggers).
   * Surface domain exceptions cleanly to callers.
 * **Collaborators:** `Story`, `Chapter`, `SceneCard`, `StoryRepository`, `PassageGenerator`
