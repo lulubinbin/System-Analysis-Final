@@ -31,4 +31,4 @@ Authors can freely reorder or swap scenes and chapters, track emotional ups and 
 * Can a `SceneCard` link to multiple characters and multiple locations, or a single primary location?
 * When a `CharacterCard` or `LocationCard` is linked to a `LOCKED` scene, should deletion strictly raise an error or unlink non-locked scenes while protecting locked ones?
 * Should LLM prose generation overwrite `prose_text` directly or return a draft candidate for user review before updating the scene?
-* What exact structure should blank topic cards have (title, body notes, and optional tags/category)?[cite: 1]
+* What exact structure should blank topic cards have (title, body notes, and optional tags/category)?
